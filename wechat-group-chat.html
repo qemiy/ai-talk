@@ -1817,6 +1817,7 @@ function stopBreath() {
 /* ===== 心跳：图片发出去之后开始，越往后越急 ===== */
 let heartTimer = null;
 let heartFast = false;
+let heartBoost = 1;      // 私聊页把心跳整体放大
 let heartGain = null;
 
 function heartBus(c) {
@@ -1857,7 +1858,7 @@ function heartCycle() {
   const c = audioCtx();
   if (!c) return;
   const t0 = c.currentTime + 0.02;
-  const vol = heartFast ? rand(0.085, 0.105) : rand(0.062, 0.08);
+  const vol = (heartFast ? rand(0.085, 0.105) : rand(0.062, 0.08)) * heartBoost;
   const gap = heartFast ? 0.21 : 0.26;
 
   thump(t0, vol, heartFast ? 66 : 60, 36, 0.17);
@@ -2037,6 +2038,7 @@ async function play() {
   breathFast = false;
   breathSoft = false;
   heartFast = false;
+  heartBoost = 1;
   stopHeart();
   startBreath();
   replayBtn.disabled = true;
@@ -2431,6 +2433,7 @@ function stopActivePlayback() {
   stopBreath();
   stopHeart();
   heartFast = false;
+  heartBoost = 1;
   breathSoft = false;
   clearTimeout(ivOpenTimer);
   clearTimeout(ivZoomTimer);
@@ -2934,6 +2937,7 @@ function stopPrivate() {
   breathFast = false;
   breathSoft = false;
   heartFast = false;
+  heartBoost = 1;
 }
 
 /* 私聊页的背景声：男生轻微的呼吸 + 一直绷着的紧张心跳 */
@@ -2944,6 +2948,7 @@ function startPrivateAmbient() {
   breathFast = false;   // 呼吸压得很轻、节奏慢
   breathSoft = true;    // 音量更小、音色更薄，不闷
   heartFast = true;     // 心跳偏快，绷着
+  heartBoost = 1.9;     // 心跳比第一章更突出
   startBreath();
   startHeart();
 }
