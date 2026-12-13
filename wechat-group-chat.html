@@ -2658,10 +2658,11 @@ const PRIVATE_MSGS = [
   { t: '11:56', from: '许知夏', text: '我刚刚拍的照片，你看见了吗' },
   { t: '11:56', from: '许知夏', text: '它们动作好僵硬，一直跟着声音走' },
   { t: '11:57', from: '陈骁',   text: '看见了，不要再随便发出动静，它们对声音很敏感' },
-  /* notify：手机先黑屏，亮屏时锁屏上弹出这条，自动上滑解锁后这条进聊天 */
-  { t: '11:58', from: '许知夏', text: '我不敢动', notify: true, hold: 900 },
-  { t: '11:58', from: '陈骁',   text: '夏夏？还在吗？', divider: true },
-  { t: '12:02', from: '许知夏', text: '它们就在柜台外面来回走', divider: true, hold: 4200 },
+  { t: '11:58', from: '许知夏', text: '我不敢动' },
+  /* lockBlank：这条发出之前先熄屏 → 亮屏（锁屏，不弹通知）→ 自动上滑解锁 */
+  { t: '11:58', from: '陈骁',   text: '夏夏？还在吗？', divider: true, lockBlank: true },
+  /* notify：熄屏 → 亮屏时锁屏上弹出这条 → 自动上滑解锁 → 解锁后这条进聊天 */
+  { t: '12:02', from: '许知夏', text: '它们就在柜台外面来回走', divider: true, hold: 4200, notify: true },
   { t: '12:02', from: '许知夏', text: '我能听见指甲刮台面的声音' },
   { t: '12:03', from: '陈骁',   text: '稳住，压低身子，不要发出一点动静' },
   { t: '12:03', from: '陈骁',   text: '能听见我说话吗', divider: true, hold: 4800 },
@@ -2851,6 +2852,15 @@ function showLock(text, time, noteDelay) {
   else requestAnimationFrame(reveal);
 }
 
+/* 只亮屏露出锁屏，不弹通知（用于"熄屏→亮屏没消息→上滑解锁"） */
+function showLockBlank(time) {
+  if (!lockEl) lockEl = buildLock(privatePhone);
+  lockEl.classList.remove('note-in');
+  lockEl.querySelector('.lock-clock').textContent = time || '';
+  lockEl.querySelector('.lock-text').textContent = '';
+  lockEl.classList.add('on');
+}
+
 /* 息屏黑幕（盖在锁屏与聊天之上） */
 let screenOffEl = null;
 
@@ -3006,6 +3016,27 @@ async function playPrivate() {
       if (me !== privateRun) return;
     }
 
+    /* 这条之前：熄屏 → 亮屏（锁屏，不弹通知）→ 自动上滑解锁 → 然后才发出这条消息 */
+    if (m.lockBlank) {
+      clock.textContent = m.t;
+      screenOff();
+
+      await sleep(rand(1600, 2000));
+      if (me !== privateRun) return;
+
+      showLockBlank(m.t);
+      await sleep(420);
+      if (me !== privateRun) return;
+      screenOn();
+
+      await sleep(1300);
+      if (me !== privateRun) return;
+      unlockLock();
+
+      await sleep(700);
+      if (me !== privateRun) return;
+    }
+
     /* 这条不进聊天：先息屏变黑，等一会儿收到消息再亮屏，锁屏上弹出通知 */
     if (m.lock) {
       const wait = m.hold ? m.hold + rand(-300, 300) : rand(1200, 1700);
@@ -3030,7 +3061,8 @@ async function playPrivate() {
       chat.scrollTop = chat.scrollHeight;
       clock.textContent = m.t;
       /* 这一条之前先把时间戳亮出来，停一会儿再出消息，用时间表达间隔 */
-      if (m.divider || m.hold) {
+      /* notify 的停顿已经在锁屏流程里用掉了，这里不再重复等待 */
+      if ((m.divider || m.hold) && !m.notify) {
         const wait = m.hold ? m.hold + rand(-300, 300) : rand(2200, 2800);
         await sleep(wait);
         if (me !== privateRun) return;
