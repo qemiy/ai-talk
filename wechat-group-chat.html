@@ -1893,6 +1893,7 @@ function stopHeart() {
 
 /* 放慢的喘息：只有气流声，不含任何声带/鼻音成分 */
 let breathFast = false;             // 11:52 之后转为急促
+let breathSoft = false;             // 私聊页：更轻、更薄的呼吸
 
 /* 男生压低的惊呼：短促的一声“呃”，随即倒吸一口气 */
 function playStartle() {
@@ -1941,18 +1942,22 @@ function breathCycle() {
   const c = audioCtx();
   if (!c) return;
   const t = c.currentTime + 0.06;
-  const vol = breathFast ? rand(0.058, 0.078) : rand(0.052, 0.072);
+  /* breathSoft：私聊页用的"轻呼吸"，音量压到三成，胸腔闷响几乎去掉 */
+  const vol = breathSoft ? rand(0.018, 0.026) : (breathFast ? rand(0.058, 0.078) : rand(0.052, 0.072));
   let cursor = t;
 
   /* 吸气 / 呼气长度收窄，节奏均匀，不再有突然的半口气 */
   const inDur = breathFast ? rand(0.82, 0.94) : rand(1.15, 1.35);
-  breath(cursor, inDur, rand(400, 450), rand(700, 760), vol);
-  chest(cursor + inDur * 0.26, inDur * 0.6, breathFast ? 0.05 : 0.04);
+  const f1 = breathSoft ? [rand(560, 600), rand(840, 900)] : [rand(400, 450), rand(700, 760)];
+  breath(cursor, inDur, f1[0], f1[1], vol);
+  chest(cursor + inDur * 0.26, inDur * 0.6,
+        breathSoft ? 0.008 : (breathFast ? 0.05 : 0.04));
   cursor += inDur + (breathFast ? rand(0.08, 0.12) : rand(0.12, 0.18));
 
   const exDur = breathFast ? rand(1.0, 1.15) : rand(1.6, 1.8);
-  breath(cursor, exDur, rand(720, 760), rand(340, 380), vol * 1.04);
-  chest(cursor, exDur * 0.45, 0.032);
+  const f2 = breathSoft ? [rand(880, 930), rand(600, 640)] : [rand(720, 760), rand(340, 380)];
+  breath(cursor, exDur, f2[0], f2[1], vol * 1.04);
+  chest(cursor, exDur * 0.45, breathSoft ? 0.006 : 0.032);
 
   const gap = breathFast ? rand(0.5, 0.75) : rand(0.95, 1.25);
   const tail = cursor - t + gap;
@@ -2030,6 +2035,7 @@ async function play() {
   resetShade();
   resumeAudio();
   breathFast = false;
+  breathSoft = false;
   heartFast = false;
   stopHeart();
   startBreath();
@@ -2425,6 +2431,7 @@ function stopActivePlayback() {
   stopBreath();
   stopHeart();
   heartFast = false;
+  breathSoft = false;
   clearTimeout(ivOpenTimer);
   clearTimeout(ivZoomTimer);
   clearTimeout(ivCloseTimer);
@@ -2925,6 +2932,7 @@ function stopPrivate() {
   stopBreath();
   stopHeart();
   breathFast = false;
+  breathSoft = false;
   heartFast = false;
 }
 
@@ -2934,6 +2942,7 @@ function startPrivateAmbient() {
   if (!c) return;
   if (c.state === 'suspended') c.resume();
   breathFast = false;   // 呼吸压得很轻、节奏慢
+  breathSoft = true;    // 音量更小、音色更薄，不闷
   heartFast = true;     // 心跳偏快，绷着
   startBreath();
   startHeart();
