@@ -2922,6 +2922,21 @@ function stopPrivate() {
     clearTimeout(privateTimer);
     privateTimer = null;
   }
+  stopBreath();
+  stopHeart();
+  breathFast = false;
+  heartFast = false;
+}
+
+/* 私聊页的背景声：男生轻微的呼吸 + 一直绷着的紧张心跳 */
+function startPrivateAmbient() {
+  const c = audioCtx();
+  if (!c) return;
+  if (c.state === 'suspended') c.resume();
+  breathFast = false;   // 呼吸压得很轻、节奏慢
+  heartFast = true;     // 心跳偏快，绷着
+  startBreath();
+  startHeart();
 }
 
 /* 章节开头：手机先是锁屏，弹出第一条消息，用户上滑解锁后露出聊天框 */
@@ -2930,6 +2945,7 @@ let introRun = 0;
 async function playLockIntro(m) {
   if (!m) return;
   const me = ++introRun;
+  startPrivateAmbient();
   privatePhone.querySelector('.status-bar > span').textContent = m.t;
   showLock(m.text, m.t, 320);
   await sleep(900);
@@ -2965,6 +2981,7 @@ async function playPrivate() {
   chat.scrollTop = 0;
   replayBtn.disabled = true;
   replayBtn.textContent = '播放中…';
+  startPrivateAmbient();
 
   let prev = null;
 
