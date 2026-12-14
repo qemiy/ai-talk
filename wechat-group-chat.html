@@ -346,17 +346,19 @@
 
   /* 聊天背景图：垫在消息列表底下，低透明度、不随消息滚动 */
   .chat-wrap {
-    position: relative;
     flex: 1 1 auto;
     min-height: 0;
     display: flex;
     flex-direction: column;
-    background: #ededed;
+    background: transparent;
   }
   .chat-wrap > .chat { position: relative; z-index: 1; background: transparent; }
+  /* 背景图直接铺满整台手机，被标题栏/输入栏/键盘各自的不透明底遮住。
+     键盘弹出只是把它下半部分盖住，图片本身不缩放、不移动，与微信一致 */
   .chat-bg {
     position: absolute;
     inset: 0;
+    z-index: -1;
     background-size: cover;
     background-position: center 32%;
     opacity: .34;
@@ -2797,8 +2799,8 @@ const dormPhone = buildEmptyPhone('screen-1-3', '406 快乐发电站');
   bg.className = 'chat-bg';
   bg.style.backgroundImage = 'url("' + DORM_BG + '")';
   chat.parentNode.insertBefore(wrap, chat);
-  wrap.appendChild(bg);
   wrap.appendChild(chat);
+  dormPhone.appendChild(bg);   /* 挂在手机上而不是聊天容器里，键盘弹出时才不会跟着动 */
 })();
 const dormChap = wrapPhone(dormPhone, 'screen-1-3');
 stageEl.appendChild(dormChap);
